@@ -6,7 +6,7 @@ Search once. Compare everywhere.
 Android-first, India-focused, on-demand shopping comparison. No account or paid data dependency for the initial version.
 
 ## Status
-Backend and Android client source are implemented. No live retailer has yet passed access and accuracy validation. Search links are not offers and never contain invented prices. Android CI produces a debug APK when successful; no hosted service is configured yet.
+Backend and Android client source are implemented, and a hosted preview endpoint is configured for the Android client. The app also works in retailer-link mode without it. No live retailer has passed access and accuracy validation, so search links are not offers and never contain invented prices; hosted access does not establish current checkout pricing or a verified cross-retailer match. Android CI produces a debug APK when successful.
 
 ## Run locally
 ```sh
