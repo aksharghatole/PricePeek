@@ -1,6 +1,14 @@
 """Do not group title matches as identical products."""
 from collections import defaultdict
-from .match import valid_gtin
+from .match import valid_gtin, tokens
+import re
+
+def variant_signature(offer):
+    name=str(offer.get('name') or '').casefold()
+    words=tokens(name)
+    suffixes=tuple(sorted(words & {'ultra','plus','pro','max','lite','mini','fe','refurbished','renewed','used'}))
+    packs=tuple(sorted({int(n) for pair in re.findall(r'\bpack\s+of\s+(\d+)\b|\b(\d+)\s*(?:count|ct|pcs|pieces|pack)\b',name) for n in pair if n}))
+    return suffixes,packs
 
 def assign_groups(offers):
     buckets=defaultdict(list)
@@ -13,7 +21,7 @@ def assign_groups(offers):
         # Keep different explicitly reported variants/conditions separate.
         variant=str(offer.get("variant") or "").strip().casefold()
         condition=str(offer.get("condition") or "unknown").strip().casefold()
-        key=(gtin.zfill(14),variant,condition)
+        key=(gtin.zfill(14),variant,condition,variant_signature(offer))
         buckets[key].append(offer)
     count=0
     for key,items in sorted(buckets.items()):
