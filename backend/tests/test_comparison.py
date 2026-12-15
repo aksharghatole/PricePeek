@@ -29,3 +29,12 @@ def test_equivalent_explicit_pack_counts():
     assert assign_groups(items)==1
     assert items[0]["comparison_group"]==items[1]["comparison_group"]
     assert all("comparison_group" not in x for x in items[2:])
+
+def test_same_explicit_retailer_across_providers_is_not_cross_store():
+    items=[offer("Provider A",retailer="Shop"),offer("Provider B",retailer=" shop ")]
+    assert assign_groups(items)==0
+    assert all("comparison_group" not in x for x in items)
+
+def test_distinct_explicit_retailers_from_one_provider():
+    items=[offer("Provider A",retailer="Shop A"),offer("Provider A",retailer="Shop B")]
+    assert assign_groups(items)==1
