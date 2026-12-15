@@ -25,7 +25,7 @@ def assign_groups(offers):
         buckets[key].append(offer)
     count=0
     for key,items in sorted(buckets.items()):
-        sources={str(x.get("source") or "").strip().casefold() for x in items}
+        sources={str(x.get("retailer") or x.get("source") or "").strip().casefold() for x in items}
         sources.discard("")
         if len(sources)<2:
             continue
