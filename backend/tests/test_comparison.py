@@ -18,3 +18,14 @@ def test_zero_padding_and_invalid():
     items=[offer("A"),offer("B",gtin="04006381333931"),offer("C",gtin="4006381333932")]
     assert assign_groups(items)==1
     assert "comparison_group" not in items[2]
+
+def test_conflicting_title_variants_even_with_same_gtin():
+    items=[offer("A"),offer("B"),offer("C",name="Example X100 Pro"),offer("D",name="Example X100 pack of 2"),offer("E",name="Example X100 refurbished")]
+    assert assign_groups(items)==1
+    assert all("comparison_group" not in x for x in items[2:])
+
+def test_equivalent_explicit_pack_counts():
+    items=[offer("A",name="Example X100 pack of 2"),offer("B",name="Example X100 2 pcs"),offer("C",name="Example X100 3 pack"),offer("D",name="Example X100")]
+    assert assign_groups(items)==1
+    assert items[0]["comparison_group"]==items[1]["comparison_group"]
+    assert all("comparison_group" not in x for x in items[2:])
