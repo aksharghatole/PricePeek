@@ -38,3 +38,15 @@ def test_same_explicit_retailer_across_providers_is_not_cross_store():
 def test_distinct_explicit_retailers_from_one_provider():
     items=[offer("Provider A",retailer="Shop A"),offer("Provider A",retailer="Shop B")]
     assert assign_groups(items)==1
+
+
+def test_mixed_retailer_evidence_cannot_create_cross_store_group():
+    items=[offer("Provider A",retailer="Shop"),offer("Provider B")]
+    assert assign_groups(items)==0
+    assert all("comparison_group" not in x for x in items)
+
+def test_explicit_cross_store_group_excludes_unknown_retailer():
+    items=[offer("Provider A",retailer="Shop A"),offer("Provider A",retailer="Shop B"),offer("Provider C")]
+    assert assign_groups(items)==1
+    assert items[0]["comparison_group"]==items[1]["comparison_group"]
+    assert "comparison_group" not in items[2]
