@@ -25,11 +25,14 @@ def assign_groups(offers):
         buckets[key].append(offer)
     count=0
     for key,items in sorted(buckets.items()):
-        sources={str(x.get("retailer") or x.get("source") or "").strip().casefold() for x in items}
+        # Never mix explicit retailer identities with unverified provider names.
+        explicit = [x for x in items if str(x.get("retailer") or "").strip()]
+        eligible = explicit if explicit else items
+        sources={str(x.get("retailer") or x.get("source") or "").strip().casefold() for x in eligible}
         sources.discard("")
         if len(sources)<2:
             continue
         count+=1
-        for item in items:
+        for item in eligible:
             item["comparison_group"]="gtin-"+str(count)
     return count
