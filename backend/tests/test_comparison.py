@@ -78,3 +78,12 @@ def test_explicit_variant_uses_unicode_and_whitespace_normalization():
     assert assign_groups(items)==1
     assert items[0]["comparison_group"]==items[1]["comparison_group"]
     assert all("comparison_group" not in item for item in items[2:])
+
+
+def test_fullwidth_title_variants_and_pack_counts():
+    items=[offer('A'),offer('B'),offer('C',name='Example X100 ＰＲＯ'),offer('D',name='Example X100 pack of ２'),offer('E',name='Example X100 2 pcs')]
+    assert assign_groups(items)==2
+    assert items[0]['comparison_group']==items[1]['comparison_group']
+    assert items[3]['comparison_group']==items[4]['comparison_group']
+    assert items[0]['comparison_group']!=items[3]['comparison_group']
+    assert 'comparison_group' not in items[2]
