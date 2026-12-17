@@ -71,3 +71,10 @@ def test_condition_aliases_preserve_distinct_product_conditions():
     assert assign_groups(items)==1
     assert len({x["comparison_group"] for x in items[:3]})==1
     assert all("comparison_group" not in x for x in items[3:])
+
+
+def test_explicit_variant_uses_unicode_and_whitespace_normalization():
+    items=[offer("A",variant="  Red  Matte  "), offer("B",variant="ＲＥＤ MATTE"), offer("C",variant="Red Gloss"), offer("D",variant="")]
+    assert assign_groups(items)==1
+    assert items[0]["comparison_group"]==items[1]["comparison_group"]
+    assert all("comparison_group" not in item for item in items[2:])
