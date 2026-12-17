@@ -7,6 +7,14 @@ import unicodedata
 def retailer_key(value):
     return ' '.join(unicodedata.normalize('NFKC', str(value or '')).casefold().split())
 
+def condition_key(value):
+    key = retailer_key(value)
+    if key.startswith(("https://schema.org/", "http://schema.org/")):
+        key = key.rsplit("/", 1)[-1]
+    aliases = {"newcondition": "new", "usedcondition": "used",
+               "refurbishedcondition": "refurbished", "damagedcondition": "damaged"}
+    return aliases.get(key, key) or "unknown"
+
 def variant_signature(offer):
     name=str(offer.get('name') or '').casefold()
     words=tokens(name)
@@ -24,7 +32,7 @@ def assign_groups(offers):
         # GTINs of different lengths may represent the same item when zero padded.
         # Keep different explicitly reported variants/conditions separate.
         variant=str(offer.get("variant") or "").strip().casefold()
-        condition=str(offer.get("condition") or "unknown").strip().casefold()
+        condition=condition_key(offer.get("condition"))
         key=(gtin.zfill(14),variant,condition,variant_signature(offer))
         buckets[key].append(offer)
     count=0
