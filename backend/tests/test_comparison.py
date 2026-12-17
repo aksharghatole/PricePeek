@@ -64,3 +64,10 @@ def test_legacy_group_excludes_offers_without_source_identity():
     assert assign_groups(items)==1
     assert items[0]["comparison_group"]==items[1]["comparison_group"]
     assert all("comparison_group" not in x for x in items[2:])
+
+
+def test_condition_aliases_preserve_distinct_product_conditions():
+    items=[offer("A",condition="NewCondition"),offer("B",condition="https://schema.org/NewCondition"),offer("C",condition="new"),offer("D",condition="used"),offer("E",condition="refurbished"),offer("F",condition=" ")]
+    assert assign_groups(items)==1
+    assert len({x["comparison_group"] for x in items[:3]})==1
+    assert all("comparison_group" not in x for x in items[3:])
