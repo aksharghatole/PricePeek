@@ -31,7 +31,7 @@ def assign_groups(offers):
             continue
         # GTINs of different lengths may represent the same item when zero padded.
         # Keep different explicitly reported variants/conditions separate.
-        variant=str(offer.get("variant") or "").strip().casefold()
+        variant=retailer_key(offer.get("variant"))
         condition=condition_key(offer.get("condition"))
         key=(gtin.zfill(14),variant,condition,variant_signature(offer))
         buckets[key].append(offer)
