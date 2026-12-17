@@ -56,3 +56,11 @@ def test_retailer_unicode_and_whitespace_aliases():
     items=[offer("Provider A",retailer="Shop  One"),offer("Provider B",retailer="Ｓｈｏｐ One")]
     assert assign_groups(items)==0
     assert all("comparison_group" not in x for x in items)
+
+
+def test_legacy_group_excludes_offers_without_source_identity():
+    items=[offer("A"),offer("B"),offer("  "),offer(None)]
+    items[2]["comparison_group"]="stale"
+    assert assign_groups(items)==1
+    assert items[0]["comparison_group"]==items[1]["comparison_group"]
+    assert all("comparison_group" not in x for x in items[2:])
