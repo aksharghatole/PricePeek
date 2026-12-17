@@ -31,9 +31,8 @@ def assign_groups(offers):
     for key,items in sorted(buckets.items()):
         # Never mix explicit retailer identities with unverified provider names.
         explicit = [x for x in items if retailer_key(x.get("retailer"))]
-        eligible = explicit if explicit else items
+        eligible = explicit if explicit else [x for x in items if retailer_key(x.get("source"))]
         sources={retailer_key(x.get("retailer")) or retailer_key(x.get("source")) for x in eligible}
-        sources.discard("")
         if len(sources)<2:
             continue
         count+=1
