@@ -2,6 +2,10 @@
 from collections import defaultdict
 from .match import valid_gtin, tokens
 import re
+import unicodedata
+
+def retailer_key(value):
+    return ' '.join(unicodedata.normalize('NFKC', str(value or '')).casefold().split())
 
 def variant_signature(offer):
     name=str(offer.get('name') or '').casefold()
@@ -26,9 +30,9 @@ def assign_groups(offers):
     count=0
     for key,items in sorted(buckets.items()):
         # Never mix explicit retailer identities with unverified provider names.
-        explicit = [x for x in items if str(x.get("retailer") or "").strip()]
+        explicit = [x for x in items if retailer_key(x.get("retailer"))]
         eligible = explicit if explicit else items
-        sources={str(x.get("retailer") or x.get("source") or "").strip().casefold() for x in eligible}
+        sources={retailer_key(x.get("retailer")) or retailer_key(x.get("source")) for x in eligible}
         sources.discard("")
         if len(sources)<2:
             continue

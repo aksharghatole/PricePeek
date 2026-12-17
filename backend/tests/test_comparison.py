@@ -50,3 +50,9 @@ def test_explicit_cross_store_group_excludes_unknown_retailer():
     assert assign_groups(items)==1
     assert items[0]["comparison_group"]==items[1]["comparison_group"]
     assert "comparison_group" not in items[2]
+
+
+def test_retailer_unicode_and_whitespace_aliases():
+    items=[offer("Provider A",retailer="Shop  One"),offer("Provider B",retailer="Ｓｈｏｐ One")]
+    assert assign_groups(items)==0
+    assert all("comparison_group" not in x for x in items)
