@@ -87,3 +87,17 @@ def test_fullwidth_title_variants_and_pack_counts():
     assert items[3]['comparison_group']==items[4]['comparison_group']
     assert items[0]['comparison_group']!=items[3]['comparison_group']
     assert 'comparison_group' not in items[2]
+
+
+def test_explicit_capacity_keeps_same_gtin_variants_separate():
+    items=[offer('A',name='Example X100 128GB'),offer('B',name='Example X100 １２８ GB'),offer('C',name='Example X100 256GB'),offer('D'),offer('E',name='Example X100 128GB 8GB RAM')]
+    assert assign_groups(items)==1
+    assert items[0]['comparison_group']==items[1]['comparison_group']
+    assert all('comparison_group' not in item for item in items[2:])
+
+
+def test_decimal_capacity_and_distinct_units():
+    items=[offer('A',name='Example 1.50 L'),offer('B',name='Example 01.5L'),offer('C',name='Example 1500 mL'),offer('D',name='Example 1.0 L')]
+    assert assign_groups(items)==1
+    assert items[0]['comparison_group']==items[1]['comparison_group']
+    assert all('comparison_group' not in item for item in items[2:])
