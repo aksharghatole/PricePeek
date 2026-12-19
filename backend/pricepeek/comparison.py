@@ -16,7 +16,7 @@ def condition_key(value):
     return aliases.get(key, key) or "unknown"
 
 def variant_signature(offer):
-    name=str(offer.get('name') or '').casefold()
+    name=retailer_key(offer.get('name'))
     words=tokens(name)
     suffixes=tuple(sorted(words & {'ultra','plus','pro','max','lite','mini','fe','refurbished','renewed','used'}))
     packs=tuple(sorted({int(n) for pair in re.findall(r'\bpack\s+of\s+(\d+)\b|\b(\d+)\s*(?:count|ct|pcs|pieces|pack)\b',name) for n in pair if n}))
