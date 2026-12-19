@@ -1,6 +1,6 @@
 """Do not group title matches as identical products."""
 from collections import defaultdict
-from .match import valid_gtin, tokens
+from .match import valid_gtin, tokens, pack_counts
 import re
 import unicodedata
 
@@ -23,7 +23,7 @@ def variant_signature(offer):
     name=retailer_key(offer.get('name'))
     words=tokens(name)
     suffixes=tuple(sorted(words & {'ultra','plus','pro','max','lite','mini','fe','refurbished','renewed','used'}))
-    packs=tuple(sorted({int(n) for pair in re.findall(r'\bpack\s+of\s+(\d+)\b|\b(\d+)\s*(?:count|ct|pcs|pieces|pack)\b',name) for n in pair if n}))
+    packs=tuple(sorted(pack_counts(name)))
     # Explicit storage and volume/weight evidence must agree; unknown is not equivalent.
     # Keep units distinct rather than guessing conversions (e.g. GB vs TB).
     capacities=tuple(sorted({(normalize_quantity(number), unit) for number,unit in re.findall(r'(?<![\w.])([0-9]+(?:\.[0-9]+)?)\s*(gb|tb|mb|kg|mg|ml|g|l)\b',name)}))
