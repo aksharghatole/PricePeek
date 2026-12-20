@@ -101,3 +101,18 @@ def test_decimal_capacity_and_distinct_units():
     assert assign_groups(items)==1
     assert items[0]['comparison_group']==items[1]['comparison_group']
     assert all('comparison_group' not in item for item in items[2:])
+
+
+def test_hyphenated_pack_markers_and_long_counts():
+    items=[offer('A',name='Example X100 2-pack'),offer('B',name='Example X100 pack-of-02'),offer('C',name='Example X100 ２‑pack'),offer('D',name='Example X100 3-pack'),offer('E'),offer('F',name='Example X100 pack of '+ '9'*5000)]
+    assert assign_groups(items)==1
+    assert len({x['comparison_group'] for x in items[:3]})==1
+    assert all('comparison_group' not in x for x in items[3:])
+
+
+def test_pack_conflict_overrides_identifier_match():
+    from pricepeek.match import classify, pack_counts
+    assert pack_counts('pack-of-02')==pack_counts('２‑pack')=={'2'}
+    item=offer('A',name='Example X100 2-pack or 3-pack')
+    assert classify('4006381333931 2-pack',item)=='different'
+    assert classify('4006381333931 2-pack',offer('A',name='Example X100 2-pack'))=='identifier_match'
