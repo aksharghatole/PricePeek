@@ -1,0 +1,6 @@
+# PricePeek development guide
+
+Android-first India shopping comparison. Default to retailer links, authorized documented sources and manual imports; never bypass anti-bot restrictions or enable unapproved providers. Prices are INR with source and timestamp; differentiate verified matched offers from observations, unverified listings and manual notebook entries. Match GTIN/variant/condition conservatively; no invented live pricing. Backend `cd backend && python -m pytest -q`; local `uvicorn pricepeek.api:app --reload`; inspect Android APK workflow for build commands. Use synthetic fixtures only, no secrets/paid keys or deployment changes. Real source accuracy requires separate validation.
+
+## Development run
+Review only this repository's open PRs, checks and actionable issues. Prioritize P0, then P1, P2, P3. Fix failing checks and merge eligible PRs only after required checks/reviews pass; refresh main and continue a substantive implementation or regression test after merging. Pending CI does not block safe independent work. Check existing coverage before implementing; use branches and PRs, link the issue and verify the commit, PR head and actual tests. Keep a small actionable backlog, preserve existing features and avoid duplicate issues, status-only runs, destructive operations and paid services. Never touch another repository.
