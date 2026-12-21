@@ -11,8 +11,10 @@ def condition_key(value):
     key = retailer_key(value)
     if key.startswith(("https://schema.org/", "http://schema.org/")):
         key = key.rsplit("/", 1)[-1]
-    aliases = {"newcondition": "new", "usedcondition": "used",
-               "refurbishedcondition": "refurbished", "damagedcondition": "damaged"}
+    aliases = {"newcondition": "new", "new condition": "new",
+               "usedcondition": "used", "used condition": "used",
+               "refurbishedcondition": "refurbished", "refurbished condition": "refurbished",
+               "damagedcondition": "damaged", "damaged condition": "damaged"}
     return aliases.get(key, key) or "unknown"
 
 def normalize_quantity(number):
