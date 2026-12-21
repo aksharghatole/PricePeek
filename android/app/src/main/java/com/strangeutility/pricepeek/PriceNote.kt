@@ -5,8 +5,8 @@ import org.json.JSONObject
 import java.math.BigDecimal
 import java.math.RoundingMode
 
-internal data class PriceNote(val id:String,val product:String,val store:String,val itemPaise:Long,val deliveryPaise:Long,val url:String,val recordedAt:String) {
-    val totalPaise:Long get()=itemPaise+deliveryPaise
+internal data class PriceNote(val id:String,val product:String,val store:String,val itemPaise:Long,val deliveryPaise:Long?,val url:String,val recordedAt:String) {
+    val totalPaise:Long? get()=deliveryPaise?.let { itemPaise + it }
 }
 internal fun parsePaise(raw:String,allowZero:Boolean=false):Long? {
     if(!raw.trim().matches(Regex("[0-9]{1,8}(\\.[0-9]{1,2})?"))) return null
@@ -20,13 +20,13 @@ internal fun readNotes(raw:String):List<PriceNote> = runCatching {
     (0 until minOf(array.length(),200)).mapNotNull { index ->
         val row=array.optJSONObject(index) ?: return@mapNotNull null
         val item=row.optLong("item",-1)
-        val delivery=row.optLong("delivery",-1)
-        if(item !in 1L..10_000_000_000L || delivery !in 0L..10_000_000_000L) null
+        val delivery=if(row.isNull("delivery")) null else row.optLong("delivery",-1).takeIf { it in 0L..10_000_000_000L }
+        if(item !in 1L..10_000_000_000L || (!row.isNull("delivery") && delivery==null)) null
         else PriceNote(row.getString("id"),row.getString("product"),row.getString("store"),item,delivery,row.optString("url"),row.getString("recorded"))
     }
 }.getOrDefault(emptyList())
 internal fun encodeNotes(notes:List<PriceNote>):String = JSONArray().apply {
     notes.take(200).forEach { note ->
-        put(JSONObject().put("id",note.id).put("product",note.product).put("store",note.store).put("item",note.itemPaise).put("delivery",note.deliveryPaise).put("url",note.url).put("recorded",note.recordedAt))
+        put(JSONObject().put("id",note.id).put("product",note.product).put("store",note.store).put("item",note.itemPaise).put("delivery",note.deliveryPaise ?: JSONObject.NULL).put("url",note.url).put("recorded",note.recordedAt))
     }
 }.toString()
