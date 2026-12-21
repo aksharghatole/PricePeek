@@ -130,3 +130,18 @@ def test_distinct_valid_gtins_never_share_a_comparison_group():
     assert items[0]["comparison_group"]==items[1]["comparison_group"]
     assert items[2]["comparison_group"]==items[3]["comparison_group"]
     assert items[0]["comparison_group"]!=items[2]["comparison_group"]
+
+
+def test_human_readable_condition_labels_match_schema_aliases():
+    items=[
+        offer("A",condition="New"),
+        offer("B",condition="New Condition"),
+        offer("C",condition="https://schema.org/NewCondition"),
+        offer("D",condition="Used Condition"),
+        offer("E",condition="https://schema.org/UsedCondition"),
+        offer("F",condition="Refurbished Condition"),
+        offer("G",condition="Damaged Condition"),
+    ]
+    assert assign_groups(items)==1
+    assert len({items[i]["comparison_group"] for i in (0,1,2)})==1
+    assert all("comparison_group" not in items[i] for i in range(3,7))
