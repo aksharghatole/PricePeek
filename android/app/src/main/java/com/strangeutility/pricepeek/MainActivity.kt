@@ -288,7 +288,8 @@ class MainActivity : ComponentActivity() {
                                     OutlinedCard(Modifier.fillMaxWidth()) {
                                         Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
                                             Text(note.store,style=MaterialTheme.typography.titleMedium)
-                                            if(note.totalPaise!=null) Text("Total incl. delivery "+price(note.totalPaise),style=MaterialTheme.typography.headlineSmall)
+                                            val totalPaise = note.totalPaise
+                                            if(totalPaise != null) Text("Total incl. delivery "+price(totalPaise),style=MaterialTheme.typography.headlineSmall)
                                             else Text("Total unavailable · delivery fee unknown",style=MaterialTheme.typography.titleMedium)
                                             Text("Item "+price(note.itemPaise)+" + delivery "+(note.deliveryPaise?.let { price(it) } ?: "unknown"),style=MaterialTheme.typography.bodySmall)
                                             Text("Recorded "+note.recordedAt.take(10)+" · Manual entry",style=MaterialTheme.typography.bodySmall)
