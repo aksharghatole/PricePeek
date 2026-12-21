@@ -137,6 +137,7 @@ class MainActivity : ComponentActivity() {
                 var notebook by remember { mutableStateOf(readNotes(prefs.getString("price_notes","[]").orEmpty())) }
                 var noteProduct by rememberSaveable { mutableStateOf("") }
                 var noteEditor by rememberSaveable { mutableStateOf(false) }
+                var editingNoteId by rememberSaveable { mutableStateOf<String?>(null) }
                 var importedStore by rememberSaveable { mutableStateOf("") }
                 var importedAmount by rememberSaveable { mutableStateOf("") }
                 var importedLink by rememberSaveable { mutableStateOf("") }
@@ -283,14 +284,17 @@ class MainActivity : ComponentActivity() {
                             val groups = notebook.groupBy { it.product.trim().lowercase(Locale.ROOT) }
                             groups.values.forEach { records ->
                                 item { Text(records.first().product,style=MaterialTheme.typography.titleMedium) }
-                                items(records.sortedBy { it.totalPaise }) { note ->
+                                items(records.sortedWith(compareBy<PriceNote> { it.totalPaise == null }.thenBy { it.totalPaise ?: Long.MAX_VALUE }.thenBy { it.recordedAt }.thenBy { it.id })) { note ->
                                     OutlinedCard(Modifier.fillMaxWidth()) {
                                         Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
                                             Text(note.store,style=MaterialTheme.typography.titleMedium)
-                                            Text(price(note.totalPaise),style=MaterialTheme.typography.headlineSmall)
-                                            Text("Item "+price(note.itemPaise)+" + delivery "+price(note.deliveryPaise),style=MaterialTheme.typography.bodySmall)
+                                            val totalPaise = note.totalPaise
+                                            if(totalPaise != null) Text("Total incl. delivery "+price(totalPaise),style=MaterialTheme.typography.headlineSmall)
+                                            else Text("Total unavailable · delivery fee unknown",style=MaterialTheme.typography.titleMedium)
+                                            Text("Item "+price(note.itemPaise)+" + delivery "+(note.deliveryPaise?.let { price(it) } ?: "unknown"),style=MaterialTheme.typography.bodySmall)
                                             Text("Recorded "+note.recordedAt.take(10)+" · Manual entry",style=MaterialTheme.typography.bodySmall)
                                             Row {
+                                                TextButton(onClick={noteProduct=note.product;importedStore=note.store;importedAmount=(note.itemPaise/100).toString()+"."+((note.itemPaise%100).toString().padStart(2,'0'));importedLink=note.url;editingNoteId=note.id;noteEditor=true}) { Text("Edit") }
                                                 if(note.url.isNotBlank()) TextButton(onClick={openLink(this@MainActivity,note.url)}) { Text("Open link") }
                                                 TextButton(onClick={saveNotes(notebook.filterNot { it.id==note.id })}) { Text("Remove") }
                                             }
@@ -323,27 +327,29 @@ class MainActivity : ComponentActivity() {
                     var product by remember(noteProduct) { mutableStateOf(noteProduct) }
                     var store by remember(importedStore) { mutableStateOf(importedStore) }
                     var itemAmount by remember(importedAmount) { mutableStateOf(importedAmount) }
-                    var delivery by remember { mutableStateOf("0") }
+                    var delivery by remember(editingNoteId) { mutableStateOf(editingNoteId?.let { id -> notebook.firstOrNull { it.id==id }?.deliveryPaise?.let { (it/100).toString()+"."+((it%100).toString().padStart(2,'0')) } }.orEmpty()) }
                     var link by remember(importedLink) { mutableStateOf(importedLink) }
                     val itemPaise = parsePaise(itemAmount)
                     val deliveryPaise = parsePaise(delivery,allowZero=true)
-                    val valid = product.isNotBlank() && store.isNotBlank() && itemPaise!=null && deliveryPaise!=null && (link.isBlank() || safeHttps(link.trim()))
-                    AlertDialog(onDismissRequest={noteEditor=false},title={Text("Record a price")},text={
+                    val valid = product.isNotBlank() && store.isNotBlank() && itemPaise!=null && (delivery.isBlank() || deliveryPaise!=null) && (link.isBlank() || safeHttps(link.trim()))
+                    AlertDialog(onDismissRequest={noteEditor=false},title={Text(if(editingNoteId==null) "Record a price" else "Edit recorded price")},text={
                         Column(verticalArrangement=Arrangement.spacedBy(6.dp)) {
-                            Text("Enter prices you have checked yourself. Include any known delivery or handling fee.")
+                            Text("Enter prices you have checked yourself. Leave delivery blank if the fee is unknown; enter 0 only when delivery is confirmed free.")
                             OutlinedTextField(value=product,onValueChange={product=it.take(120)},label={Text("Exact product / variant")},singleLine=true)
                             OutlinedTextField(value=store,onValueChange={store=it.take(80)},label={Text("Store")},singleLine=true)
                             OutlinedTextField(value=itemAmount,onValueChange={itemAmount=it.take(16)},label={Text("Item price (INR)")},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal),singleLine=true)
-                            OutlinedTextField(value=delivery,onValueChange={delivery=it.take(16)},label={Text("Delivery / fees (INR)")},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal),singleLine=true)
+                            OutlinedTextField(value=delivery,onValueChange={delivery=it.take(16)},label={Text("Delivery / fees (INR, optional if unknown)")},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal),singleLine=true)
                             OutlinedTextField(value=link,onValueChange={link=it.take(1000)},label={Text("Optional HTTPS link")},singleLine=true)
                         }
                     },confirmButton={TextButton(enabled=valid,onClick={
-                        if(itemPaise!=null && deliveryPaise!=null) {
-                            val note=PriceNote(java.util.UUID.randomUUID().toString(),product.trim(),store.trim(),itemPaise,deliveryPaise,link.trim(),java.time.Instant.now().toString())
-                            saveNotes((listOf(note)+notebook).take(200))
+                        if(itemPaise!=null && (delivery.isBlank() || deliveryPaise!=null)) {
+                            val old=editingNoteId?.let { id -> notebook.firstOrNull { it.id==id } }
+                            val note=PriceNote(old?.id ?: java.util.UUID.randomUUID().toString(),product.trim(),store.trim(),itemPaise,if(delivery.isBlank()) null else deliveryPaise,link.trim(),old?.recordedAt ?: java.time.Instant.now().toString())
+                            saveNotes(if(old==null) (listOf(note)+notebook).take(200) else notebook.map { if(it.id==note.id) note else it })
+                            editingNoteId=null
                             noteEditor=false
                         }
-                    }){Text("Save")}},dismissButton={TextButton(onClick={noteEditor=false}){Text("Cancel")}})
+                    }){Text("Save")}},dismissButton={TextButton(onClick={noteEditor=false;editingNoteId=null}){Text("Cancel")}})
                 }
                 if(settings) {
                     var draft by remember { mutableStateOf(base) }
