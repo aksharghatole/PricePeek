@@ -116,3 +116,17 @@ def test_pack_conflict_overrides_identifier_match():
     item=offer('A',name='Example X100 2-pack or 3-pack')
     assert classify('4006381333931 2-pack',item)=='different'
     assert classify('4006381333931 2-pack',offer('A',name='Example X100 2-pack'))=='identifier_match'
+
+
+def test_distinct_valid_gtins_never_share_a_comparison_group():
+    # Both identifiers are checksum-valid, but identify different products.
+    items=[
+        offer("Store A",gtin="4006381333931"),
+        offer("Store B",gtin="4006381333931"),
+        offer("Store C",gtin="5901234123457"),
+        offer("Store D",gtin="5901234123457"),
+    ]
+    assert assign_groups(items)==2
+    assert items[0]["comparison_group"]==items[1]["comparison_group"]
+    assert items[2]["comparison_group"]==items[3]["comparison_group"]
+    assert items[0]["comparison_group"]!=items[2]["comparison_group"]
