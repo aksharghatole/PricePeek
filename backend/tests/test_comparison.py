@@ -142,6 +142,8 @@ def test_human_readable_condition_labels_match_schema_aliases():
         offer("F",condition="Refurbished Condition"),
         offer("G",condition="Damaged Condition"),
     ]
-    assert assign_groups(items)==1
+    assert assign_groups(items)==2
     assert len({items[i]["comparison_group"] for i in (0,1,2)})==1
-    assert all("comparison_group" not in items[i] for i in range(3,7))
+    assert items[3]["comparison_group"]==items[4]["comparison_group"]
+    assert items[3]["comparison_group"]!=items[0]["comparison_group"]
+    assert all("comparison_group" not in items[i] for i in (5,6))
