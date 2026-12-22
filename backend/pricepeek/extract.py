@@ -63,7 +63,7 @@ def extract(html, page_url):
                 result.append({
                     "name": name.strip()[:300], "brand": str(brand)[:100],
                     "model": str(product.get("mpn") or product.get("model") or "")[:100],
-                    "gtin": str(product.get("gtin13") or product.get("gtin14") or product.get("gtin") or ""),
+                    "gtin": str(next((product.get(key) for key in ("gtin14", "gtin13", "gtin12", "gtin8", "gtin") if product.get(key) not in (None, "")), "")),
                     "price_paise": int(price * 100), "currency": "INR",
                     "availability": str(offer.get("availability", "unknown")).split("/")[-1],
                     "condition": str(offer.get("itemCondition", "unknown")).split("/")[-1],
