@@ -36,3 +36,29 @@ def test_disabled_sources_never_invent_prices(monkeypatch):
         assert data["offers"] == []
         assert all(s["status"] == "not_validated" for s in data["sources"])
         assert client.get("/health").json()["enabled_sources"] == 0
+
+
+def test_extract_all_schema_gtin_lengths():
+    for field, code in (
+        ("gtin8", "96385074"),
+        ("gtin12", "012345678905"),
+        ("gtin13", "4006381333931"),
+        ("gtin14", "10012345678902"),
+        ("gtin", "4006381333931"),
+    ):
+        product = {"@type":"Product", "name":"Example product", field:code,
+                   "offers":{"@type":"Offer","price":"10.00","priceCurrency":"INR"}}
+        html = '<script type="application/ld+json">'+json.dumps(product)+'</script>'
+        result = extract(html, "https://example.com/search")
+        assert len(result) == 1
+        assert result[0]["gtin"] == code
+        assert classify(code, result[0]) == "identifier_match"
+
+
+def test_extract_prefers_specific_gtin_when_multiple_fields_are_present():
+    product = {"@type":"Product", "name":"Example product",
+               "gtin8":"96385074", "gtin13":"4006381333931",
+               "offers":{"@type":"Offer","price":"10.00","priceCurrency":"INR"}}
+    html = '<script type="application/ld+json">'+json.dumps(product)+'</script>'
+    result = extract(html, "https://example.com/search")
+    assert result[0]["gtin"] == "4006381333931"
