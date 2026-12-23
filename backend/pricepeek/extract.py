@@ -4,6 +4,8 @@ import re
 from decimal import Decimal, InvalidOperation
 from urllib.parse import urljoin, urlsplit
 from bs4 import BeautifulSoup
+from .match import valid_gtin
+
 
 def nodes(value):
     if isinstance(value, list):
@@ -13,6 +15,7 @@ def nodes(value):
         yield value
         if "@graph" in value:
             yield from nodes(value["@graph"])
+
 
 def has_type(obj, name):
     kind = obj.get("@type", [])
@@ -28,10 +31,23 @@ def has_type(obj, name):
                 return True
     return False
 
+
+def schema_gtin(product):
+    """Return the most specific checksum-valid GTIN, ignoring malformed fields."""
+    for key in ("gtin14", "gtin13", "gtin12", "gtin8", "gtin"):
+        value = product.get(key)
+        if isinstance(value, (str, int)) and not isinstance(value, bool):
+            code = str(value)
+            if valid_gtin(code):
+                return code
+    return ""
+
+
 def same_host(url, base):
     a, b = urlsplit(url), urlsplit(base)
     return (a.scheme == "https" and a.netloc == b.netloc and
             a.hostname is not None and a.username is None and a.password is None)
+
 
 def extract(html, page_url):
     soup = BeautifulSoup(html, "html.parser")
@@ -73,7 +89,7 @@ def extract(html, page_url):
                 result.append({
                     "name": name.strip()[:300], "brand": str(brand)[:100],
                     "model": str(product.get("mpn") or product.get("model") or "")[:100],
-                    "gtin": str(next((product.get(key) for key in ("gtin14", "gtin13", "gtin12", "gtin8", "gtin") if product.get(key) not in (None, "")), "")),
+                    "gtin": schema_gtin(product),
                     "price_paise": int(price * 100), "currency": "INR",
                     "availability": str(offer.get("availability", "unknown")).split("/")[-1],
                     "condition": str(offer.get("itemCondition", "unknown")).split("/")[-1],
