@@ -62,3 +62,34 @@ def test_extract_prefers_specific_gtin_when_multiple_fields_are_present():
     html = '<script type="application/ld+json">'+json.dumps(product)+'</script>'
     result = extract(html, "https://example.com/search")
     assert result[0]["gtin"] == "4006381333931"
+
+
+def test_extract_accepts_schema_org_type_urls_and_type_arrays():
+    product = {
+        "@type": "https://schema.org/Product",
+        "name": "Example product",
+        "offers": {
+            "@type": ["Thing", "http://schema.org/Offer"],
+            "price": "10.00",
+            "priceCurrency": "INR",
+        },
+    }
+    html = '<script type="application/ld+json">'+json.dumps(product)+'</script>'
+    result = extract(html, "https://example.com/search")
+    assert len(result) == 1
+    assert result[0]["name"] == "Example product"
+
+
+def test_extract_rejects_unrelated_or_malformed_type_urls():
+    for kind in (
+        "https://evil.example/Product",
+        "https://schema.org.evil.example/Product",
+        "https://schema.org/Product?redirect=1",
+    ):
+        product = {
+            "@type": kind,
+            "name": "Example product",
+            "offers": {"@type":"https://schema.org/Offer","price":"10.00","priceCurrency":"INR"},
+        }
+        html = '<script type="application/ld+json">'+json.dumps(product)+'</script>'
+        assert extract(html, "https://example.com/search") == []
