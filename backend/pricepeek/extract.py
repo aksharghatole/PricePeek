@@ -16,7 +16,17 @@ def nodes(value):
 
 def has_type(obj, name):
     kind = obj.get("@type", [])
-    return name in (kind if isinstance(kind, list) else [kind])
+    for candidate in kind if isinstance(kind, list) else [kind]:
+        if candidate == name:
+            return True
+        if isinstance(candidate, str):
+            parsed = urlsplit(candidate)
+            if (parsed.scheme in ("http", "https") and
+                    parsed.hostname == "schema.org" and
+                    parsed.path.rstrip("/").rsplit("/", 1)[-1] == name and
+                    not parsed.query and not parsed.fragment):
+                return True
+    return False
 
 def same_host(url, base):
     a, b = urlsplit(url), urlsplit(base)
