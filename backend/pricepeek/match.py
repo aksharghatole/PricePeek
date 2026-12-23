@@ -18,6 +18,19 @@ def pack_counts(text):
 def valid_gtin(code):
     return code.isascii() and code.isdigit() and len(code) in (8,12,13,14) and sum(int(n)*(3 if i%2 else 1) for i,n in enumerate(reversed(code)))%10==0
 
+def condition_key(value):
+    condition = unicodedata.normalize("NFKC", str(value or "")).strip().casefold().rstrip("/")
+    if condition.startswith(("https://schema.org/", "http://schema.org/")):
+        condition = condition.rsplit("/", 1)[-1]
+    aliases = {
+        "newcondition": "new", "new condition": "new",
+        "usedcondition": "used", "used condition": "used",
+        "refurbishedcondition": "refurbished", "refurbished condition": "refurbished",
+        "damagedcondition": "damaged", "damaged condition": "damaged",
+    }
+    return aliases.get(condition, condition)
+
+
 def classify(query, product):
     q = tokens(query)
     p = tokens(" ".join(str(product.get(k, "")) for k in ("name", "brand", "model", "gtin")))
@@ -26,8 +39,8 @@ def classify(query, product):
     exclusions = {"case","cover","protector","compatible","refurbished","renewed","used","replica","skin"}
     if (p & exclusions) - q:
         return "different"
-    condition = str(product.get("condition","")).casefold()
-    if condition in {"usedcondition","refurbishedcondition","damagedcondition"} and not q & {"used","refurbished","renewed","damaged"}:
+    condition = condition_key(product.get("condition"))
+    if condition in {"used", "refurbished", "damaged"} and not q & {"used", "refurbished", "renewed", "damaged"}:
         return "different"
     # Conflicting package quantities override even an identifier match.
     requested=pack_counts(query)
