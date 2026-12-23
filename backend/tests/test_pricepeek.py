@@ -36,3 +36,87 @@ def test_disabled_sources_never_invent_prices(monkeypatch):
         assert data["offers"] == []
         assert all(s["status"] == "not_validated" for s in data["sources"])
         assert client.get("/health").json()["enabled_sources"] == 0
+
+
+def test_extract_all_schema_gtin_lengths():
+    for field, code in (
+        ("gtin8", "96385074"),
+        ("gtin12", "012345678905"),
+        ("gtin13", "4006381333931"),
+        ("gtin14", "10012345678902"),
+        ("gtin", "4006381333931"),
+    ):
+        product = {"@type":"Product", "name":"Example product", field:code,
+                   "offers":{"@type":"Offer","price":"10.00","priceCurrency":"INR"}}
+        html = '<script type="application/ld+json">'+json.dumps(product)+'</script>'
+        result = extract(html, "https://example.com/search")
+        assert len(result) == 1
+        assert result[0]["gtin"] == code
+        assert classify(code, result[0]) == "identifier_match"
+
+
+def test_extract_prefers_specific_gtin_when_multiple_fields_are_present():
+    product = {"@type":"Product", "name":"Example product",
+               "gtin8":"96385074", "gtin13":"4006381333931",
+               "offers":{"@type":"Offer","price":"10.00","priceCurrency":"INR"}}
+    html = '<script type="application/ld+json">'+json.dumps(product)+'</script>'
+    result = extract(html, "https://example.com/search")
+    assert result[0]["gtin"] == "4006381333931"
+
+
+def test_extract_accepts_schema_org_type_urls_and_type_arrays():
+    product = {
+        "@type": "https://schema.org/Product",
+        "name": "Example product",
+        "offers": {
+            "@type": ["Thing", "http://schema.org/Offer"],
+            "price": "10.00",
+            "priceCurrency": "INR",
+        },
+    }
+    html = '<script type="application/ld+json">'+json.dumps(product)+'</script>'
+    result = extract(html, "https://example.com/search")
+    assert len(result) == 1
+    assert result[0]["name"] == "Example product"
+
+
+def test_extract_rejects_unrelated_or_malformed_type_urls():
+    for kind in (
+        "https://evil.example/Product",
+        "https://schema.org.evil.example/Product",
+        "https://schema.org/Product?redirect=1",
+    ):
+        product = {
+            "@type": kind,
+            "name": "Example product",
+            "offers": {"@type":"https://schema.org/Offer","price":"10.00","priceCurrency":"INR"},
+        }
+        html = '<script type="application/ld+json">'+json.dumps(product)+'</script>'
+        assert extract(html, "https://example.com/search") == []
+
+
+def test_extract_skips_malformed_preferred_gtin_and_falls_back_to_valid_value():
+    product = {
+        "@type": "Product",
+        "name": "Example product",
+        "gtin14": "not-a-gtin",
+        "gtin13": "4006381333931",
+        "offers": {"@type": "Offer", "price": "10.00", "priceCurrency": "INR"},
+    }
+    html = '<script type="application/ld+json">'+json.dumps(product)+'</script>'
+    result = extract(html, "https://example.com/search")
+    assert result[0]["gtin"] == "4006381333931"
+    assert classify("4006381333931", result[0]) == "identifier_match"
+
+
+def test_extract_does_not_accept_boolean_or_invalid_gtin_values():
+    product = {
+        "@type": "Product",
+        "name": "Example product",
+        "gtin14": True,
+        "gtin13": "1234567890123",
+        "offers": {"@type": "Offer", "price": "10.00", "priceCurrency": "INR"},
+    }
+    html = '<script type="application/ld+json">'+json.dumps(product)+'</script>'
+    result = extract(html, "https://example.com/search")
+    assert result[0]["gtin"] == ""
