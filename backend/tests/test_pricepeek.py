@@ -93,3 +93,30 @@ def test_extract_rejects_unrelated_or_malformed_type_urls():
         }
         html = '<script type="application/ld+json">'+json.dumps(product)+'</script>'
         assert extract(html, "https://example.com/search") == []
+
+
+def test_extract_skips_malformed_preferred_gtin_and_falls_back_to_valid_value():
+    product = {
+        "@type": "Product",
+        "name": "Example product",
+        "gtin14": "not-a-gtin",
+        "gtin13": "4006381333931",
+        "offers": {"@type": "Offer", "price": "10.00", "priceCurrency": "INR"},
+    }
+    html = '<script type="application/ld+json">'+json.dumps(product)+'</script>'
+    result = extract(html, "https://example.com/search")
+    assert result[0]["gtin"] == "4006381333931"
+    assert classify("4006381333931", result[0]) == "identifier_match"
+
+
+def test_extract_does_not_accept_boolean_or_invalid_gtin_values():
+    product = {
+        "@type": "Product",
+        "name": "Example product",
+        "gtin14": True,
+        "gtin13": "1234567890123",
+        "offers": {"@type": "Offer", "price": "10.00", "priceCurrency": "INR"},
+    }
+    html = '<script type="application/ld+json">'+json.dumps(product)+'</script>'
+    result = extract(html, "https://example.com/search")
+    assert result[0]["gtin"] == ""
