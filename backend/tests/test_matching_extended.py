@@ -15,3 +15,14 @@ def test_gtin_checksum():
 
 def test_unicode():
     assert tokens("चाय") != set()
+
+def test_schema_and_human_condition_aliases_are_classified_conservatively():
+    base = {"name": "Example X100", "gtin": "4006381333931"}
+    for condition in ("UsedCondition", "Used Condition", "https://schema.org/UsedCondition"):
+        assert classify("Example X100", {**base, "condition": condition}) == "different"
+    for condition in ("RefurbishedCondition", "Refurbished Condition", "http://schema.org/RefurbishedCondition/"):
+        assert classify("Example X100", {**base, "condition": condition}) == "different"
+    for condition in ("DamagedCondition", "Damaged Condition", "https://schema.org/DamagedCondition"):
+        assert classify("Example X100", {**base, "condition": condition}) == "different"
+    for condition in ("NewCondition", "New Condition", "https://schema.org/NewCondition"):
+        assert classify("Example X100", {**base, "condition": condition}) == "identifier_match"
