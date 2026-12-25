@@ -25,4 +25,4 @@ def test_schema_and_human_condition_aliases_are_classified_conservatively():
     for condition in ("DamagedCondition", "Damaged Condition", "https://schema.org/DamagedCondition"):
         assert classify("Example X100", {**base, "condition": condition}) == "different"
     for condition in ("NewCondition", "New Condition", "https://schema.org/NewCondition"):
-        assert classify("Example X100", {**base, "condition": condition}) == "identifier_match"
+        assert classify("Example X100", {**base, "condition": condition}) == "candidate"
