@@ -148,6 +148,7 @@ async def search(q: str = Query(min_length=2, max_length=120)):
     async with cache_lock:
         hit = cache.get(key)
         if hit and monotonic() - hit[0] < TTL:
+            cache.move_to_end(key)
             return {**hit[1], "cached": True}
     async with httpx.AsyncClient(timeout=5, headers={"User-Agent": UA}, trust_env=False) as client:
         tasks = [safe_batch(scan(s,query,client,semaphore), s.name, s.search_url(query)) for s in SOURCES]
