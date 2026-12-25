@@ -148,3 +148,20 @@ def test_safe_batch_isolates_provider_errors_without_swallowing_cancellation():
             raise AssertionError("request cancellation must propagate")
 
     asyncio.run(run())
+
+
+def test_search_cache_hit_refreshes_lru_recency():
+    from time import monotonic
+    from pricepeek import api
+
+    api.cache.clear()
+    api.cache["older"] = (monotonic(), {"query": "older", "offers": []})
+    api.cache["recent"] = (monotonic(), {"query": "recent", "offers": []})
+    try:
+        with TestClient(api.app) as client:
+            response = client.get("/v1/search", params={"q": "older"})
+        assert response.status_code == 200
+        assert response.json()["cached"] is True
+        assert list(api.cache) == ["recent", "older"]
+    finally:
+        api.cache.clear()
