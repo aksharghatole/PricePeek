@@ -32,6 +32,14 @@ cache_lock = asyncio.Lock()
 semaphore = asyncio.Semaphore(3)
 TTL = 900
 
+async def safe_batch(awaitable, source, search_url):
+    """Keep one broken optional provider from failing the whole comparison."""
+    try:
+        return await awaitable
+    except Exception:
+        # Cancellation is a BaseException and intentionally propagates.
+        return {"source": source, "status": "unavailable", "search_url": search_url, "offers": []}
+
 @app.get("/health")
 async def health():
     return {"status": "ok", "version": app.version, "enabled_sources": sum(s.enabled or (s.name == 'Flipkart' and flipkart.configured()) for s in SOURCES) + int(datayuge.configured()) + int(shopping_search.configured()) + int(crowcrowcrow.configured()) + len(woo_stores) + int(priceinindia.configured())}
@@ -142,16 +150,16 @@ async def search(q: str = Query(min_length=2, max_length=120)):
         if hit and monotonic() - hit[0] < TTL:
             return {**hit[1], "cached": True}
     async with httpx.AsyncClient(timeout=5, headers={"User-Agent": UA}, trust_env=False) as client:
-        tasks = [scan(s,query,client,semaphore) for s in SOURCES]
-        tasks.extend(woo_batch(client,s,query) for s in woo_stores)
+        tasks = [safe_batch(scan(s,query,client,semaphore), s.name, s.search_url(query)) for s in SOURCES]
+        tasks.extend(safe_batch(woo_batch(client,s,query), s.name, woocommerce.search_url(s,query)) for s in woo_stores)
         if crowcrowcrow.configured():
-            tasks.append(ccc_batch(client,query))
+            tasks.append(safe_batch(ccc_batch(client,query), "CrowCrowCrow", "https://crowcrowcrow.com/"))
         if priceinindia.configured():
-            tasks.append(pii_batch(client,query))
+            tasks.append(safe_batch(pii_batch(client,query), "PriceInIndia", "https://www.priceinindia.website/"))
         if datayuge.configured():
-            tasks.append(provider_batch(client,query))
+            tasks.append(safe_batch(provider_batch(client,query), "PriceYuge", "https://datayuge.com/products/price-comparison-api/"))
         if shopping_search.configured():
-            tasks.append(shopping_batch(client,query))
+            tasks.append(safe_batch(shopping_batch(client,query), "Shopping web search", "https://www.google.com/search?tbm=shop"))
         batches = await asyncio.gather(*tasks)
     offers = []
     seen = set()

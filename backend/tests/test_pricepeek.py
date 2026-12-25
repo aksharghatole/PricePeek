@@ -120,3 +120,31 @@ def test_extract_does_not_accept_boolean_or_invalid_gtin_values():
     html = '<script type="application/ld+json">'+json.dumps(product)+'</script>'
     result = extract(html, "https://example.com/search")
     assert result[0]["gtin"] == ""
+
+
+def test_safe_batch_isolates_provider_errors_without_swallowing_cancellation():
+    import asyncio
+    from pricepeek.api import safe_batch
+
+    async def broken():
+        raise RuntimeError("unexpected provider response")
+
+    async def cancelled():
+        raise asyncio.CancelledError()
+
+    async def run():
+        result = await safe_batch(broken(), "Example Store", "https://example.com/search")
+        assert result == {
+            "source": "Example Store",
+            "status": "unavailable",
+            "search_url": "https://example.com/search",
+            "offers": [],
+        }
+        try:
+            await safe_batch(cancelled(), "Example Store", "https://example.com/search")
+        except asyncio.CancelledError:
+            pass
+        else:
+            raise AssertionError("request cancellation must propagate")
+
+    asyncio.run(run())
